@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ARBELUDE</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            background-color: #162336;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            touch-action: none;
+        }
+        canvas#gameCanvas {
+            display: block;
+            background: #5ec2f7;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px;
+            z-index: 5;
+        }
+        .hud {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.88rem;
+            font-weight: bold;
+        }
+        .hud-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .score-box {
+            background: rgba(18, 30, 48, 0.78);
+            backdrop-filter: blur(6px);
+            padding: 7px 12px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 224, 102, 0.45);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            white-space: nowrap;
+        }
+        .score-val {
+            color: #ffd43b;
+            font-size: 1.06rem;
+        }
+        .coins-val {
+            color: #ffe875;
+            font-size: 1.06rem;
+        }
+        .stage-val {
+            color: #7dd3fc;
+            font-size: 1.06rem;
+        }
+        .icon-btn {
+            pointer-events: auto;
+            background: rgba(18, 30, 48, 0.78);
+            color: #fff;
+            border: 1px solid rgba(255, 224, 102, 0.45);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 1.05rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .banners-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        #stage-banner {
+            background: rgba(14, 116, 144, 0.88);
+            border: 1px solid rgba(186, 230, 253, 0.9);
+            color: #f0f9ff;
+            padding: 7px 18px;
+            border-radius: 999px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: opacity 0.25s, transform 0.25s;
+            box-shadow: 0 4px 16px rgba(14, 116, 144, 0.45);
+        }
+        #stage-banner.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .status-pill {
+            background: rgba(255, 212, 59, 0.28);
+            border: 1px solid rgba(255, 212, 59, 0.85);
+            color: #fff9db;
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            box-shadow: 0 0 14px rgba(255, 212, 59, 0.3);
+        }
+        #overlay, #shop-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(24, 52, 86, 0.88) 0%, rgba(12, 22, 38, 0.96) 100%);
+            backdrop-filter: blur(7px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 18px;
+            pointer-events: auto;
+            z-index: 20;
+            overflow-y: auto;
+        }
+        .brand-logo-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        #brandLogoImg {
+            max-width: 150px;
+            max-height: 76px;
+            object-fit: contain;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 224, 102, 0.45);
+            background: rgba(255, 255, 255, 0.08);
+            padding: 6px;
+        }
+        .logo-badge {
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #ffd43b, #ff7b29 55%, #e62e2d);
+            color: #121826;
+            font-weight: 900;
+            font-size: 1.35rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(255, 145, 40, 0.45);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+        }
+        .brand-creator {
+            font-size: 0.82rem;
+            letter-spacing: 0.8px;
+            color: #bae6fd;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        h1 {
+            font-size: 2.5rem;
+            letter-spacing: 2px;
+            margin-bottom: 6px;
+            background: linear-gradient(180deg, #fff3a1 0%, #ff922b 55%, #e62e2d 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        h2 { font-size: 1.65rem; margin-bottom: 8px; color: #ffd43b; }
+        .section-title {
+            width: 100%;
+            max-width: 420px;
+            text-align: left;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #bae6fd;
+            margin: 8px 0 6px;
+        }
+        p { color: #eef5ff; font-size: 0.96rem; max-width: 400px; margin-bottom: 14px; line-height: 1.4; }
+        .contact-card {
+            width: 100%;
+            max-width: 360px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(186, 230, 253, 0.28);
+            border-radius: 14px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            font-size: 0.84rem;
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .contact-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .contact-label { color: #93c5fd; font-weight: 600; }
+        .contact-value { color: #fff; font-weight: 700; }
+        .btn {
+            background: linear-gradient(90deg, #ffd43b, #ff7b29);
+            color: #161b26;
+            border: none;
+            padding: 13px 30px;
+            font-size: 1.06rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 145, 40, 0.42);
+            margin-bottom: 10px;
+            width: 280px;
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            box-shadow: none;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+        }
+        .btn-ad {
+            background: linear-gradient(90deg, #ffe066, #ffa94d);
+            color: #161b26;
+            box-shadow: 0 6px 20px rgba(255, 170, 60, 0.42);
+        }
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-width: 420px;
+            margin-bottom: 10px;
+        }
+        .skin-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 224, 102, 0.28);
+            border-radius: 14px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .skin-preview-canvas {
+            width: 60px;
+            height: 60px;
+            image-rendering: pixelated;
+        }
+        .item-icon {
+            font-size: 1.5rem;
+            line-height: 1.2;
+        }
+        .item-desc {
+            font-size: 0.76rem;
+            color: #dbeafe;
+            line-height: 1.25;
+        }
+        .skin-btn {
+            background: #ffd43b;
+            color: #161b26;
+            border: none;
+            border-radius: 10px;
+            padding: 7px 10px;
+            font-weight: bold;
+            font-size: 0.84rem;
+            cursor: pointer;
+            width: 100%;
+        }
+        .skin-btn.equipped { background: #2ed573; color: #0b140e; cursor: default; }
+        .skin-btn.ready { background: #38bdf8; color: #0b1420; cursor: default; }
+        .skin-btn.locked { background: #ff6b4a; color: #ffffff; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-layer">
+        <div class="hud">
+            <div class="score-box">Estágio: <span id="stageDisplay" class="stage-val">1</span></div>
+            <div class="score-box">Pts: <span id="scoreDisplay" class="score-val">0</span></div>
+            <div class="score-box">Moedas: <span id="coinsDisplay" class="coins-val">0</span></div>
+            <div class="score-box">Recorde: <span id="bestDisplay" class="score-val">0</span></div>
+            <div class="hud-controls">
+                <button id="pauseBtn" class="icon-btn hidden" title="Pausar (P)">⏸️</button>
+                <button id="muteBtn" class="icon-btn" title="Som">🔊</button>
+            </div>
+        </div>
+        <div class="banners-wrap">
+            <div id="stage-banner">ESTÁGIO 1 • MARGINAL DE LUANDA</div>
+            <div id="shield-pill" class="status-pill hidden">🛡️ ESCUDO ATIVO</div>
+            <div id="magnet-pill" class="status-pill hidden">🧲 ÍMAN ATIVO</div>
+            <div id="double-pill" class="status-pill hidden">⚡ 2X PONTOS</div>
+        </div>
+    </div>
+
+    <div id="overlay">
+        <div id="brandHeader" class="brand-logo-box">
+            <img id="brandLogoImg" src="logo.png" alt="Logotipo do Criador" class="hidden">
+            <div id="brandLogoBadge" class="logo-badge">LD</div>
+            <div id="brandCreatorText" class="brand-creator">ARBELUDE STUDIO • LUANDA</div>
+        </div>
+        <h1 id="titleText">ARBELUDE</h1>
+        <p id="subText">Escolhe o teu boneco ou boneca na loja, compra poderes e corre pelos estágios de Luanda!</p>
+
+        <div id="contactCard" class="contact-card">
+            <div class="contact-row">
+                <span class="contact-label">WhatsApp / Tel:</span>
+                <span id="contactPhone" class="contact-value">+244 937 247 545</span>
+            </div>
+            <div class="contact-row">
+                <span class="contact-label">E-mail:</span>
+                <span id="contactEmail" class="contact-value">ludvanyjacinto2024@gmail.com</span>
+            </div>
+        </div>
+
+        <button id="startBtn" class="btn">CORRER AGORA</button>
+        <button id="restartBtn" class="btn btn-secondary hidden">🔄 REINICIAR CORRIDA</button>
+        <button id="continueBtn" class="btn btn-ad hidden">🎬 CONTINUAR (ANÚNCIO)</button>
+        <button id="openShopBtn" class="btn btn-secondary">🛒 LOJA (PERSONAGENS & ITENS)</button>
+    </div>
+
+    <div id="shop-modal" class="hidden">
+        <h2>LOJA LUANDA DASH</h2>
+        <p style="margin-bottom: 10px;">Saldo: <strong id="shopCoins" style="color:#ffd43b;">0</strong> moedas</p>
+        <button id="freeCoinsBtn" class="btn btn-ad" style="padding: 10px 18px; font-size: 0.94rem;">🪙 +25 MOEDAS GRÁTIS (ANÚNCIO)</button>
+
+        <div class="section-title">BONECOS E BONECAS (SPRITES)</div>
+        <div id="skinGrid" class="shop-grid"></div>
+
+        <div class="section-title">ITENS E PODERES PARA A PRÓXIMA CORRIDA</div>
+        <div id="itemGrid" class="shop-grid"></div>
+
+        <button id="closeShopBtn" class="btn btn-secondary" style="margin-top: 4px;">VOLTAR</button>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO DO TEU LOGOTIPO E CONTACTOS ---
+        const BRAND_CONFIG = {
+            creatorName: 'ARBELUDE STUDIO • LUANDA',
+            badgeText: 'LD',
+            logoUrl: 'logo.png',
+            phone: '+244 937 247 545',
+            email: 'ludvanyjacinto2024@gmail.com'
+        };
+
+        const brandHeader = document.getElementById('brandHeader');
+        const brandLogoImg = document.getElementById('brandLogoImg');
+        const brandLogoBadge = document.getElementById('brandLogoBadge');
+        const brandCreatorText = document.getElementById('brandCreatorText');
+        const contactPhone = document.getElementById('contactPhone');
+        const contactEmail = document.getElementById('contactEmail');
+        const contactCard = document.getElementById('contactCard');
+
+        function applyBrandInfo() {
+            brandCreatorText.textContent = BRAND_CONFIG.creatorName;
+            brandLogoBadge.textContent = BRAND_CONFIG.badgeText;
+            contactPhone.textContent = BRAND_CONFIG.phone;
+            contactEmail.textContent = BRAND_CONFIG.email;
+
+            if (BRAND_CONFIG.logoUrl) {
+                brandLogoImg.onload = () => {
+                    brandLogoImg.classList.remove('hidden');
+                    brandLogoBadge.classList.add('hidden');
+                };
+                brandLogoImg.onerror = () => {
+                    brandLogoImg.classList.add('hidden');
+                    brandLogoBadge.classList.remove('hidden');
+                };
+                brandLogoImg.src = BRAND_CONFIG.logoUrl;
+            }
+        }
+        applyBrandInfo();
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const stageDisplay = document.getElementById('stageDisplay');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const coinsDisplay = document.getElementById('coinsDisplay');
+        const bestDisplay = document.getElementById('bestDisplay');
+        const stageBanner = document.getElementById('stage-banner');
+        const shieldPill = document.getElementById('shield-pill');
+        const magnetPill = document.getElementById('magnet-pill');
+        const doublePill = document.getElementById('double-pill');
+        const overlay = document.getElementById('overlay');
+        const titleText = document.getElementById('titleText');
+        const subText = document.getElementById('subText');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const continueBtn = document.getElementById('continueBtn');
+        const openShopBtn = document.getElementById('openShopBtn');
+        const shopModal = document.getElementById('shop-modal');
+        const freeCoinsBtn = document.getElementById('freeCoinsBtn');
+        const skinGrid = document.getElementById('skinGrid');
+        const itemGrid = document.getElementById('itemGrid');
+        const shopCoins = document.getElementById('shopCoins');
+        const closeShopBtn = document.getElementById('closeShopBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const muteBtn = document.getElementById('muteBtn');
+
+        // Estágios / fases do jogo
+        const STAGES = [
+            {
+                number: 1,
+                minScore: 0,
+                name: 'MARGINAL DE LUANDA',
+                skyTop: '#38bdf8',
+                skyMid: '#7dd3fc',
+                skyBot: '#e0f2fe',
+                roadTop: '#5a6375',
+                roadMid: '#6b758a',
+                roadBot: '#586173',
+                speedBonus: 0,
+                tripleChance: 0.28
+            },
+            {
+                number: 2,
+                minScore: 140,
+                name: 'MUTAMBA & BAIXA',
+                skyTop: '#2563eb',
+                skyMid: '#60a5fa',
+                skyBot: '#fef08a',
+                roadTop: '#525b6d',
+                roadMid: '#646e82',
+                roadBot: '#4f5869',
+                speedBonus: 0.35,
+                tripleChance: 0.36
+            },
+            {
+                number: 3,
+                minScore: 320,
+                name: 'MAIANGA & AVENIDA',
+                skyTop: '#0284c7',
+                skyMid: '#f59e0b',
+                skyBot: '#fde68a',
+                roadTop: '#4b5364',
+                roadMid: '#5c667a',
+                roadBot: '#474f60',
+                speedBonus: 0.7,
+                tripleChance: 0.44
+            },
+            {
+                number: 4,
+                minScore: 540,
+                name: 'TALATONA EXPRESS',
+                skyTop: '#1d4ed8',
+                skyMid: '#fb923c',
+                skyBot: '#fef3c7',
+                roadTop: '#424959',
+                roadMid: '#525b6e',
+                roadBot: '#3f4656',
+                speedBonus: 1.05,
+                tripleChance: 0.52
+            }
+        ];
+
+        // Itens compráveis na loja para usar na corrida
+        const SHOP_ITEMS = [
+            {
+                id: 'shield',
+                name: 'Escudo Protetor',
+                desc: 'Evita 1 batida no carro',
+                icon: '🛡️',
+                price: 25,
+                accent: '#ffd43b'
+            },
+            {
+                id: 'magnet',
+                name: 'Íman de Moedas',
+                desc: 'Puxa moedas perto da faixa',
+                icon: '🧲',
+                price: 40,
+                accent: '#38bdf8'
+            },
+            {
+                id: 'doublePts',
+                name: 'Pontos 2X',
+                desc: 'Dobra os pontos da corrida',
+                icon: '⚡',
+                price: 55,
+                accent: '#f59e0b'
+            }
+        ];
+
+        // Estado principal: 'MENU' | 'PLAYING' | 'PAUSED' | 'GAMEOVER'
+        let gameState = 'MENU';
+        let score = 0;
+        let currentStageIdx = 0;
+        let stageBannerTimeout = null;
+        let canContinue = true;
+        let gamesEndedCount = 0;
+        let hasShield = false;
+        let hasMagnet = false;
+        let hasDoublePts = false;
+        let runAnimTime = 0;
+        let globalTime = 0;
+
+        // Curva de velocidade (lenta no início e progressiva com o tempo/pontos)
+        const START_SPEED = 2.3;
+        const MAX_SPEED = 9.8;
+        const SPEED_GAIN_PER_POINT = 0.016;
+
+        // Salto e descida rápida / agachar do personagem
+        let jumpHeight = 0;
+        let jumpVel = 0;
+        let isFastDropping = false;
+        let crouchTimer = 0;
+        const JUMP_POWER = 17.5;
+        const GRAVITY = 0.62;
+        const FAST_DROP_GRAVITY = 2.4;
+        const CLEARANCE_HEIGHT = 18;
+
+        // Estilos de carros e autocarros/carrinhas urbanas em dia claro
+        const CAR_STYLES = [
+            { bodyTop: '#f59e0b', bodyBot: '#d97706', roof: '#fef3c7', windowGlass: '#60a5fa', bumper: '#1e293b', stripe: '#ffffff', isBus: true },
+            { bodyTop: '#38bdf8', bodyBot: '#0284c7', roof: '#e0f2fe', windowGlass: '#1e3a8a', bumper: '#1e293b', stripe: '#facc15', isBus: false },
+            { bodyTop: '#f87171', bodyBot: '#dc2626', roof: '#fee2e2', windowGlass: '#1e293b', bumper: '#1e293b', stripe: '#fde047', isBus: false },
+            { bodyTop: '#f8fafc', bodyBot: '#cbd5e1', roof: '#ffffff', windowGlass: '#3b82f6', bumper: '#334155', stripe: '#f59e0b', isBus: false },
+            { bodyTop: '#34d399', bodyBot: '#059669', roof: '#d1fae5', windowGlass: '#064e3b', bumper: '#1e293b', stripe: '#fde047', isBus: false }
+        ];
+
+        // Fachadas coloridas estilo avenida de Luanda
+        const BUILDING_PALETTES = [
+            { wall: '#74a9f0', trim: '#f8fafc', shutter: '#1d4ed8' },
+            { wall: '#f3b562', trim: '#fffbeb', shutter: '#9a3412' },
+            { wall: '#e58c73', trim: '#fff7ed', shutter: '#7f1d1d' },
+            { wall: '#f7df94', trim: '#ffffff', shutter: '#1e3a8a' },
+            { wall: '#87c7b5', trim: '#f0fdfa', shutter: '#115e59' }
+        ];
+
+        // Áudio sintetizado
+        let audioCtx = null;
+        let muted = localStorage.getItem('luandaDashMuted') === 'true';
+        let adPausedAudio = false;
+        muteBtn.textContent = muted ? '🔇' : '🔊';
+
+        function isAudioSilenced() {
+            return muted || adPausedAudio;
+        }
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.12) {
+            if (isAudioSilenced()) return;
+            ensureAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            if (endFreq) {
+                osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        muteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            muted = !muted;
+            localStorage.setItem('luandaDashMuted', muted);
+            muteBtn.textContent = muted ? '🔇' : '🔊';
+        });
+
+        function updateHudButtons() {
+            const showPause = gameState === 'PLAYING' || gameState === 'PAUSED';
+            pauseBtn.classList.toggle('hidden', !showPause);
+            pauseBtn.textContent = gameState === 'PAUSED' ? '▶️' : '⏸️';
+        }
+
+        function pauseGame() {
+            if (gameState !== 'PLAYING') return;
+            gameState = 'PAUSED';
+            updateHudButtons();
+            updateStatusPills();
+            playTone(420, 260, 0.1, 'sine', 0.08);
+            brandHeader.classList.add('hidden');
+            contactCard.classList.add('hidden');
+            continueBtn.classList.add('hidden');
+            titleText.textContent = 'JOGO PAUSADO';
+            subText.textContent = `Estágio ${getCurrentStage().number} • Pontos: ${score} • Moedas: ${coins}`;
+            startBtn.textContent = 'CONTINUAR CORRIDA';
+            restartBtn.classList.remove('hidden');
+            overlay.classList.remove('hidden');
+        }
+
+        function resumeGame() {
+            if (gameState !== 'PAUSED') return;
+            gameState = 'PLAYING';
+            overlay.classList.add('hidden');
+            restartBtn.classList.add('hidden');
+            updateHudButtons();
+            updateStatusPills();
+            playTone(300, 520, 0.1, 'sine', 0.09);
+        }
+
+        function togglePause() {
+            if (gameState === 'PLAYING') pauseGame();
+            else if (gameState === 'PAUSED') resumeGame();
+        }
+
+        pauseBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            togglePause();
+        });
+
+        // --- Ponte de SDK de Anúncios (pronta para integrar portal/rede) ---
+        const AdBridge = {
+            setGameMuted(silence) {
+                adPausedAudio = silence;
+            },
+            showInterstitial(onComplete) {
+                AdBridge.setGameMuted(true);
+                setTimeout(() => {
+                    AdBridge.setGameMuted(false);
+                    if (typeof onComplete === 'function') onComplete();
+                }, 350);
+            },
+            showRewarded(placement, onReward, onClose) {
+                AdBridge.setGameMuted(true);
+                setTimeout(() => {
+                    AdBridge.setGameMuted(false);
+                    if (typeof onReward === 'function') onReward(placement);
+                    if (typeof onClose === 'function') onClose();
+                }, 800);
+            }
+        };
+
+        // Vários bonecos e bonecas (sprites em pixel art)
+        const SKINS = [
+            {
+                id: 'kito',
+                name: 'Kito (Rapaz)',
+                isFemale: false,
+                primary: '#2563eb',
+                light: '#60a5fa',
+                dark: '#1e3a8a',
+                visor: '#ef4444',
+                skin: '#f5b887',
+                accent: '#ffd43b',
+                price: 0
+            },
+            {
+                id: 'nzinga',
+                name: 'Nzinga (Boneca)',
+                isFemale: true,
+                primary: '#f43f5e',
+                light: '#fda4af',
+                dark: '#9f1239',
+                visor: '#facc15',
+                skin: '#e09f6d',
+                accent: '#fde047',
+                price: 35
+            },
+            {
+                id: 'jamba',
+                name: 'Jamba (Rapaz)',
+                isFemale: false,
+                primary: '#eab308',
+                light: '#fde047',
+                dark: '#a16207',
+                visor: '#dc2626',
+                skin: '#d99666',
+                accent: '#ffd700',
+                price: 70
+            },
+            {
+                id: 'tchiara',
+                name: 'Tchiara (Boneca)',
+                isFemale: true,
+                primary: '#0891b2',
+                light: '#67e8f9',
+                dark: '#155e75',
+                visor: '#fb923c',
+                skin: '#f5b887',
+                accent: '#2dd4bf',
+                price: 110
+            },
+            {
+                id: 'belo',
+                name: 'Belo (Rapaz)',
+                isFemale: false,
+                primary: '#db2777',
+                light: '#f472b6',
+                dark: '#831843',
+                visor: '#facc15',
+                skin: '#c68252',
+                accent: '#ff6b6b',
+                price: 160
+            }
+        ];
+
+        const SPRITE_GRID = 24;
+        const SPRITE_FRAMES = 7;
+        const spriteSheetCache = {};
+
+        function buildPixelFrame(skin, frameIdx) {
+            const pCanvas = document.createElement('canvas');
+            pCanvas.width = SPRITE_GRID;
+            pCanvas.height = SPRITE_GRID;
+            const pCtx = pCanvas.getContext('2d');
+
+            const outline = '#12131c';
+            const fillRect = (x, y, w, h, color) => {
+                pCtx.fillStyle = color;
+                pCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+            };
+
+            const drawOutlineBox = (x, y, w, h) => {
+                fillRect(x - 1, y - 1, w + 2, h + 2, outline);
+            };
+
+            const runOffsets = [
+                { bob: 0, frontLegX: 1, frontLegY: 0, backLegX: -2, backLegY: -1, armX: 1, armY: 0 },
+                { bob: 1, frontLegX: 0, frontLegY: 0, backLegX: -1, backLegY: 0, armX: 0, armY: 1 },
+                { bob: 0, frontLegX: 2, frontLegY: -1, backLegX: -1, backLegY: 1, armX: -1, armY: -1 },
+                { bob: -1, frontLegX: 3, frontLegY: -2, backLegX: -3, backLegY: 0, armX: 1, armY: -1 },
+                { bob: 1, frontLegX: 0, frontLegY: -1, backLegX: -2, backLegY: -2, armX: 2, armY: 0 }
+            ];
+            const jumpPose = { bob: -1, frontLegX: 2, frontLegY: -3, backLegX: -2, backLegY: -3, armX: 1, armY: -2 };
+            const crouchPose = { bob: 5, frontLegX: 2, frontLegY: -2, backLegX: -2, backLegY: -2, armX: 1, armY: 1 };
+
+            const pose = frameIdx === 6
+                ? crouchPose
+                : (frameIdx === 5 ? jumpPose : runOffsets[frameIdx % runOffsets.length]);
+
+            const baseY = 3 + pose.bob;
+
+            const bArmX = 7 + pose.armX;
+            const bArmY = 10 + pose.armY;
+            drawOutlineBox(bArmX, bArmY, 3, 3);
+            fillRect(bArmX, bArmY, 3, 3, skin.dark);
+
+            const bLegX = 9 + pose.backLegX;
+            const bLegY = Math.min(18, 15 + pose.backLegY);
+            drawOutlineBox(bLegX, bLegY, 4, 4);
+            fillRect(bLegX, bLegY, 4, 4, skin.dark);
+
+            drawOutlineBox(9, baseY + 6, 6, 5);
+            fillRect(9, baseY + 6, 6, 5, skin.primary);
+            fillRect(10, baseY + 7, 2, 3, skin.light);
+            fillRect(13, baseY + 7, 2, 3, skin.dark);
+
+            const fLegX = 11 + pose.frontLegX;
+            const fLegY = Math.min(18, 15 + pose.frontLegY);
+            drawOutlineBox(fLegX, fLegY, 4, 4);
+            fillRect(fLegX, fLegY, 4, 4, skin.primary);
+            drawOutlineBox(fLegX, fLegY + 3, 5, 2);
+            fillRect(fLegX, fLegY + 3, 5, 2, skin.light);
+
+            drawOutlineBox(9, baseY + 1, 7, 5);
+            fillRect(9, baseY + 1, 7, 5, skin.primary);
+            fillRect(10, baseY + 1, 5, 2, skin.light);
+            fillRect(10, baseY + 3, 5, 1, skin.visor);
+            fillRect(12, baseY + 4, 4, 2, skin.skin);
+            fillRect(14, baseY + 4, 1, 1, outline);
+
+            if (skin.isFemale) {
+                drawOutlineBox(7, baseY + 2, 2, 4);
+                fillRect(7, baseY + 2, 2, 4, skin.accent);
+            }
+
+            const fArmX = 12 - pose.armX;
+            const fArmY = 10 - pose.armY;
+            drawOutlineBox(fArmX, fArmY, 4, 3);
+            fillRect(fArmX, fArmY, 4, 3, skin.light);
+
+            return pCanvas;
+        }
+
+        function getSpriteSheet(skinId) {
+            if (!spriteSheetCache[skinId]) {
+                const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
+                const frames = [];
+                for (let f = 0; f < SPRITE_FRAMES; f++) {
+                    frames.push(buildPixelFrame(skin, f));
+                }
+                spriteSheetCache[skinId] = frames;
+            }
+            return spriteSheetCache[skinId];
+        }
+
+        let coins = parseInt(localStorage.getItem('luandaDashCoins') || '0', 10);
+        let bestScore = parseInt(localStorage.getItem('luandaDashBest') || '0', 10);
+        let unlockedSkins = JSON.parse(localStorage.getItem('luandaDashUnlocked') || '["kito"]');
+        let activeSkinId = localStorage.getItem('luandaDashSkin') || 'kito';
+        let ownedItems = JSON.parse(localStorage.getItem('luandaDashItems') || '[]');
+
+        function getActiveSkin() {
+            return SKINS.find(s => s.id === activeSkinId) || SKINS[0];
+        }
+
+        function getCurrentStage() {
+            return STAGES[currentStageIdx] || STAGES[0];
+        }
+
+        function updateStatusPills() {
+            const playing = gameState === 'PLAYING';
+            shieldPill.classList.toggle('hidden', !(playing && hasShield));
+            magnetPill.classList.toggle('hidden', !(playing && hasMagnet));
+            doublePill.classList.toggle('hidden', !(playing && hasDoublePts));
+        }
+
+        function showStageBanner(stageObj) {
+            stageBanner.textContent = `ESTÁGIO ${stageObj.number} • ${stageObj.name}`;
+            stageBanner.classList.add('visible');
+            if (stageBannerTimeout) clearTimeout(stageBannerTimeout);
+            stageBannerTimeout = setTimeout(() => {
+                stageBanner.classList.remove('visible');
+            }, 2200);
+        }
+
+        function syncStageWithScore(announce = true) {
+            let nextIdx = 0;
+            for (let i = STAGES.length - 1; i >= 0; i--) {
+                if (score >= STAGES[i].minScore) {
+                    nextIdx = i;
+                    break;
+                }
+            }
+            stageDisplay.textContent = STAGES[nextIdx].number;
+            if (nextIdx !== currentStageIdx) {
+                const advanced = nextIdx > currentStageIdx;
+                currentStageIdx = nextIdx;
+                stageDisplay.textContent = STAGES[currentStageIdx].number;
+                if (announce && gameState === 'PLAYING') {
+                    showStageBanner(STAGES[currentStageIdx]);
+                    if (advanced) {
+                        playTone(480, 920, 0.22, 'triangle', 0.14);
+                    }
+                }
+            }
+        }
+
+        function syncHudStorage() {
+            coinsDisplay.textContent = coins;
+            bestDisplay.textContent = bestScore;
+            shopCoins.textContent = coins;
+            localStorage.setItem('luandaDashCoins', coins);
+            localStorage.setItem('luandaDashBest', bestScore);
+            localStorage.setItem('luandaDashUnlocked', JSON.stringify(unlockedSkins));
+            localStorage.setItem('luandaDashSkin', activeSkinId);
+            localStorage.setItem('luandaDashItems', JSON.stringify(ownedItems));
+        }
+        syncHudStorage();
+
+        let width, height, horizonY, trackTopHalfW, trackBotHalfW;
+        let clouds = [];
+        let asphaltSpecks = [];
+
+        function generateBackdrop() {
+            clouds = [];
+            for (let i = 0; i < 6; i++) {
+                clouds.push({
+                    x: (i / 6) * width + Math.random() * 40,
+                    y: 22 + (i % 3) * 24,
+                    w: 50 + Math.random() * 34,
+                    h: 14 + Math.random() * 8
+                });
+            }
+
+            asphaltSpecks = [];
+            for (let i = 0; i < 80; i++) {
+                asphaltSpecks.push({
+                    u: (Math.random() - 0.5) * 1.9,
+                    zInit: Math.random(),
+                    size: 0.9 + Math.random() * 1.1,
+                    dark: Math.random() > 0.5
+                });
+            }
+        }
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            horizonY = height * 0.28;
+            const baseW = Math.min(width * 0.84, 420);
+            trackBotHalfW = baseW * 0.44;
+            trackTopHalfW = baseW * 0.13;
+            generateBackdrop();
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let currentLane = 1;
+        let leanAngle = 0;
+        let playerX = width / 2;
+        let runSpeed = START_SPEED;
+        let trackOffset = 0;
+        let combo = 0;
+        let spawnTimer = 0;
+        let distanceAccumulator = 0;
+
+        let coinItems = [];
+        let obstacles = [];
+        let shields = [];
+        let particles = [];
+        let shakeTime = 0;
+        let shakeMagnitude = 0;
+
+        function getLaneCenterX(lane, z) {
+            const laneOffset = lane - 1;
+            const halfW = trackTopHalfW + (trackBotHalfW - trackTopHalfW) * z;
+            const laneSpacing = (halfW * 2) / 3;
+            return (width / 2) + laneOffset * laneSpacing;
+        }
+
+        function getScaleAtZ(z) {
+            return 0.18 + z * 0.56;
+        }
+
+        function getYAtZ(z) {
+            return horizonY + (height - horizonY) * z;
+        }
+
+        function createParticles(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 7,
+                    vy: (Math.random() - 0.5) * 7,
+                    life: 1,
+                    color
+                });
+            }
+        }
+
+        function triggerShake(mag = 9, frames = 10) {
+            shakeMagnitude = mag;
+            shakeTime = frames;
+        }
+
+        function triggerJump() {
+            if (gameState !== 'PLAYING') return;
+            if (jumpHeight <= 0.1) {
+                crouchTimer = 0;
+                isFastDropping = false;
+                jumpVel = JUMP_POWER;
+                jumpHeight = 0.5;
+                playTone(340, 660, 0.12, 'sine', 0.11);
+            }
+        }
+
+        function triggerMoveDown() {
+            if (gameState !== 'PLAYING') return;
+            if (jumpHeight > 0.5) {
+                isFastDropping = true;
+                jumpVel = Math.min(jumpVel, -10);
+                crouchTimer = 14;
+                playTone(300, 140, 0.09, 'triangle', 0.11);
+            } else {
+                crouchTimer = 18;
+                playTone(240, 150, 0.08, 'triangle', 0.09);
+            }
+        }
+
+        function randomCarStyle() {
+            return CAR_STYLES[Math.floor(Math.random() * CAR_STYLES.length)];
+        }
+
+        function spawnWave() {
+            const stage = getCurrentStage();
+            const tripleRow = Math.random() < stage.tripleChance;
+
+            if (tripleRow) {
+                const rowStyle = randomCarStyle();
+                for (let lane = 0; lane < 3; lane++) {
+                    obstacles.push({
+                        lane,
+                        z: -0.05,
+                        elevated: true,
+                        carStyle: rowStyle
+                    });
+                }
+                const coinLane = Math.floor(Math.random() * 3);
+                const arcHeights = [18, 34, 18];
+                for (let i = 0; i < 3; i++) {
+                    coinItems.push({
+                        lane: coinLane,
+                        z: -0.02 - i * 0.05,
+                        airHeight: arcHeights[i],
+                        spin: i * 0.65
+                    });
+                }
+                return;
+            }
+
+            const safeLane = Math.floor(Math.random() * 3);
+            const coinLane = Math.random() < 0.72 ? safeLane : Math.floor(Math.random() * 3);
+
+            for (let i = 0; i < 4; i++) {
+                coinItems.push({
+                    lane: coinLane,
+                    z: -0.07 * i,
+                    airHeight: 0,
+                    spin: i * 0.65
+                });
+            }
+
+            for (let lane = 0; lane < 3; lane++) {
+                if (lane !== safeLane && Math.random() < 0.72) {
+                    obstacles.push({
+                        lane,
+                        z: -0.05,
+                        elevated: false,
+                        carStyle: randomCarStyle()
+                    });
+                }
+            }
+
+            if (!hasShield && shields.length === 0 && Math.random() < 0.16) {
+                shields.push({
+                    lane: safeLane,
+                    z: -0.2,
+                    pulse: 0
+                });
+            }
+        }
+
+        function resetGame(keepScore = false) {
+            if (!keepScore) {
+                score = 0;
+                currentStageIdx = 0;
+                runSpeed = START_SPEED;
+                combo = 0;
+                canContinue = true;
+                currentLane = 1;
+
+                hasShield = ownedItems.includes('shield');
+                hasMagnet = ownedItems.includes('magnet');
+                hasDoublePts = ownedItems.includes('doublePts');
+                ownedItems = [];
+                syncHudStorage();
+            }
+            jumpHeight = 0;
+            jumpVel = 0;
+            isFastDropping = false;
+            crouchTimer = 0;
+            leanAngle = 0;
+            scoreDisplay.textContent = score;
+            stageDisplay.textContent = getCurrentStage().number;
+            playerX = getLaneCenterX(currentLane, 0.78);
+            coinItems = [];
+            obstacles = [];
+            shields = [];
+            particles = [];
+            spawnTimer = 0;
+            distanceAccumulator = 0;
+            spawnWave();
+
+            gameState = 'PLAYING';
+            overlay.classList.add('hidden');
+            restartBtn.classList.add('hidden');
+            brandHeader.classList.remove('hidden');
+            contactCard.classList.remove('hidden');
+            updateHudButtons();
+            updateStatusPills();
+            showStageBanner(getCurrentStage());
+        }
+
+        function moveLane(delta) {
+            if (gameState !== 'PLAYING') return;
+            const nextLane = Math.max(0, Math.min(2, currentLane + delta));
+            if (nextLane !== currentLane) {
+                currentLane = nextLane;
+                leanAngle = delta * 0.22;
+                playTone(260, 390, 0.06, 'sine', 0.08);
+            }
+        }
+
+        let pointerStartX = 0;
+        let pointerStartY = 0;
+        let pointerSwipeHandled = false;
+
+        window.addEventListener('pointerdown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            if (e.target && (e.target.tagName === 'BUTTON' || e.target.closest('#ui-layer'))) return;
+            pointerStartX = e.clientX;
+            pointerStartY = e.clientY;
+            pointerSwipeHandled = false;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (gameState !== 'PLAYING' || pointerSwipeHandled) return;
+            const dy = e.clientY - pointerStartY;
+            if (dy < -28) {
+                pointerSwipeHandled = true;
+                triggerJump();
+            } else if (dy > 28) {
+                pointerSwipeHandled = true;
+                triggerMoveDown();
+            }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (gameState !== 'PLAYING') return;
+            if (e.target && (e.target.tagName === 'BUTTON' || e.target.closest('#ui-layer'))) return;
+            if (!pointerSwipeHandled) {
+                const dx = e.clientX - pointerStartX;
+                if (Math.abs(dx) < 25) {
+                    if (e.clientX < width / 2) moveLane(-1);
+                    else moveLane(1);
+                } else if (dx < 0) {
+                    moveLane(-1);
+                } else {
+                    moveLane(1);
+                }
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyP' || e.code === 'Escape') {
+                if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+                    e.preventDefault();
+                    togglePause();
+                }
+                return;
+            }
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
+            if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+                e.preventDefault();
+                triggerJump();
+            }
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                e.preventDefault();
+                triggerMoveDown();
+            }
+        });
+
+        startBtn.addEventListener('click', () => {
+            if (gameState === 'PAUSED') {
+                resumeGame();
+                return;
+            }
+            if (titleText.textContent === 'FIM DE JOGO' && gamesEndedCount % 3 === 0) {
+                AdBridge.showInterstitial(() => resetGame(false));
+            } else {
+                resetGame(false);
+            }
+        });
+
+        restartBtn.addEventListener('click', () => {
+            resetGame(false);
+        });
+
+        continueBtn.addEventListener('click', () => {
+            continueBtn.disabled = true;
+            continueBtn.textContent = 'A CARREGAR ANÚNCIO...';
+            AdBridge.showRewarded(
+                'continue_run',
+                () => {
+                    canContinue = false;
+                    resetGame(true);
+                },
+                () => {
+                    continueBtn.disabled = false;
+                    continueBtn.textContent = '🎬 CONTINUAR (ANÚNCIO)';
+                }
+            );
+        });
+
+        freeCoinsBtn.addEventListener('click', () => {
+            freeCoinsBtn.disabled = true;
+            freeCoinsBtn.textContent = 'A CARREGAR ANÚNCIO...';
+            AdBridge.showRewarded(
+                'shop_coins',
+                () => {
+                    coins += 25;
+                    playTone(580, 960, 0.2, 'triangle', 0.14);
+                    syncHudStorage();
+                    renderShop();
+                },
+                () => {
+                    freeCoinsBtn.disabled = false;
+                    freeCoinsBtn.textContent = '🪙 +25 MOEDAS GRÁTIS (ANÚNCIO)';
+                }
+            );
+        });
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            gamesEndedCount++;
+            hasShield = false;
+            hasMagnet = false;
+            hasDoublePts = false;
+            stageBanner.classList.remove('visible');
+            updateHudButtons();
+            updateStatusPills();
+            playTone(160, 52, 0.28, 'sawtooth', 0.17);
+            triggerShake(11, 12);
+            if (score > bestScore) {
+                bestScore = score;
+            }
+            syncHudStorage();
+            titleText.textContent = 'FIM DE JOGO';
+            subText.textContent = `Estágio ${getCurrentStage().number} • Pontuação: ${score}`;
+            restartBtn.classList.add('hidden');
+            contactCard.classList.add('hidden');
+            startBtn.textContent = 'CORRER NOVAMENTE';
+            if (canContinue && score > 0) continueBtn.classList.remove('hidden');
+            else continueBtn.classList.add('hidden');
+            overlay.classList.remove('hidden');
+        }
+
+        function update() {
+            if (gameState === 'PAUSED') return;
+
+            globalTime += 0.035;
+            if (shakeTime > 0) shakeTime--;
+            if (crouchTimer > 0) crouchTimer--;
+            leanAngle *= 0.82;
+
+            if (gameState !== 'PLAYING') return;
+
+            const stage = getCurrentStage();
+            const ptsMult = hasDoublePts ? 2 : 1;
+            runSpeed = Math.min(MAX_SPEED, START_SPEED + score * SPEED_GAIN_PER_POINT + stage.speedBonus);
+            const dz = runSpeed * 0.00145;
+            trackOffset = (trackOffset + dz * 7.5) % 1;
+            runAnimTime += runSpeed * 0.085;
+
+            if (jumpHeight > 0 || jumpVel > 0) {
+                jumpHeight += jumpVel;
+                jumpVel -= isFastDropping ? FAST_DROP_GRAVITY : GRAVITY;
+                if (jumpHeight <= 0) {
+                    jumpHeight = 0;
+                    jumpVel = 0;
+                    isFastDropping = false;
+                }
+            } else {
+                isFastDropping = false;
+            }
+
+            const targetX = getLaneCenterX(currentLane, 0.78);
+            playerX += (targetX - playerX) * 0.32;
+
+            distanceAccumulator += runSpeed * 0.075 * ptsMult;
+            if (distanceAccumulator >= 1) {
+                score += Math.floor(distanceAccumulator);
+                distanceAccumulator -= Math.floor(distanceAccumulator);
+                scoreDisplay.textContent = score;
+                syncStageWithScore(true);
+                syncHudStorage();
+            }
+
+            spawnTimer--;
+            if (spawnTimer <= 0) {
+                spawnWave();
+                const speedProgress = (runSpeed - START_SPEED) / (MAX_SPEED - START_SPEED);
+                spawnTimer = Math.max(46, Math.round(92 - speedProgress * 38));
+            }
+
+            const px = playerX;
+            const py = getYAtZ(0.78) - jumpHeight;
+
+            for (let i = coinItems.length - 1; i >= 0; i--) {
+                const c = coinItems[i];
+                c.z += dz;
+                c.spin += 0.14;
+
+                if (hasMagnet && c.z > 0.35 && Math.abs(c.lane - currentLane) <= 1) {
+                    c.lane += (currentLane - c.lane) * 0.25;
+                }
+
+                const coinElev = c.airHeight || 0;
+                const heightDiff = Math.abs(jumpHeight - coinElev);
+                const zHitWindow = hasMagnet ? 0.11 : 0.075;
+
+                if (c.lane === currentLane && Math.abs(c.z - 0.78) < zHitWindow && (hasMagnet || heightDiff < 24)) {
+                    score += 2 * ptsMult;
+                    coins++;
+                    combo++;
+                    scoreDisplay.textContent = score;
+                    syncStageWithScore(true);
+                    syncHudStorage();
+
+                    const pitch = Math.min(1300, 520 + combo * 35);
+                    playTone(pitch, pitch * 1.25, 0.08, 'triangle', 0.12);
+                    createParticles(px, py - 18, '#ffd700', 10);
+                    coinItems.splice(i, 1);
+                    continue;
+                }
+                if (c.z > 1.15) coinItems.splice(i, 1);
+            }
+
+            for (let i = shields.length - 1; i >= 0; i--) {
+                const sh = shields[i];
+                sh.z += dz;
+                sh.pulse += 0.14;
+
+                if (sh.lane === currentLane && Math.abs(sh.z - 0.78) < 0.08 && jumpHeight < 30) {
+                    hasShield = true;
+                    updateStatusPills();
+                    playTone(640, 980, 0.16, 'sine', 0.14);
+                    createParticles(px, py - 20, '#ffd700', 16);
+                    shields.splice(i, 1);
+                    continue;
+                }
+                if (sh.z > 1.15) shields.splice(i, 1);
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.z += dz;
+
+                if (obs.lane === currentLane && Math.abs(obs.z - 0.78) < 0.055) {
+                    if (jumpHeight >= CLEARANCE_HEIGHT) {
+                        continue;
+                    }
+                    if (hasShield) {
+                        hasShield = false;
+                        updateStatusPills();
+                        combo = 0;
+                        playTone(340, 120, 0.16, 'square', 0.12);
+                        createParticles(px, py - 20, '#ffd700', 20);
+                        obstacles.splice(i, 1);
+                        continue;
+                    } else {
+                        combo = 0;
+                        createParticles(px, py - 20, '#ff3b30', 24);
+                        triggerGameOver();
+                        return;
+                    }
+                }
+                if (obs.z > 1.15) obstacles.splice(i, 1);
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.04;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawPalmTree(x, baseY, h, lean) {
+            ctx.save();
+            ctx.translate(x, baseY);
+            ctx.strokeStyle = '#6d4c33';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(lean * 18, -h * 0.5, lean * 30, -h);
+            ctx.stroke();
+
+            const topX = lean * 30;
+            const topY = -h;
+            ctx.strokeStyle = '#22c55e';
+            ctx.lineWidth = 2.1;
+            for (const ang of [-2.5, -1.9, -1.2, -0.5, 0.2]) {
+                ctx.beginPath();
+                ctx.moveTo(topX, topY);
+                ctx.lineTo(topX + Math.cos(ang) * 12, topY + Math.sin(ang) * 8.5);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawSkyAndLuanda() {
+            const stage = getCurrentStage();
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 12);
+            skyGrad.addColorStop(0, stage.skyTop);
+            skyGrad.addColorStop(0.55, stage.skyMid);
+            skyGrad.addColorStop(1, stage.skyBot);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, horizonY + 12);
+
+            const sunX = width * 0.72;
+            const sunY = horizonY * 0.42;
+            ctx.fillStyle = 'rgba(255, 251, 200, 0.9)';
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (const cl of clouds) {
+                const cx = ((cl.x + globalTime * 3.5) % (width + 120)) - 60;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+                ctx.beginPath();
+                ctx.roundRect(cx, cl.y, cl.w, cl.h, cl.h * 0.5);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(0, horizonY - 24, width, 26);
+            for (let i = 0; i < 6; i++) {
+                const palmX = (width * 0.36) + i * 26;
+                drawPalmTree(palmX, horizonY + 2, 18, (i - 2.5) * 0.06);
+            }
+
+            const sideWalkGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+            sideWalkGrad.addColorStop(0, '#e2d7c5');
+            sideWalkGrad.addColorStop(1, '#cbbba2');
+            ctx.fillStyle = sideWalkGrad;
+            ctx.fillRect(0, horizonY, width, height - horizonY);
+        }
+
+        function drawTrackAndLights() {
+            const stage = getCurrentStage();
+            const roadGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+            roadGrad.addColorStop(0, stage.roadTop);
+            roadGrad.addColorStop(0.55, stage.roadMid);
+            roadGrad.addColorStop(1, stage.roadBot);
+
+            ctx.beginPath();
+            ctx.moveTo(width / 2 - trackTopHalfW, horizonY);
+            ctx.lineTo(width / 2 + trackTopHalfW, horizonY);
+            ctx.lineTo(width / 2 + trackBotHalfW, height);
+            ctx.lineTo(width / 2 - trackBotHalfW, height);
+            ctx.closePath();
+            ctx.fillStyle = roadGrad;
+            ctx.fill();
+
+            for (const sp of asphaltSpecks) {
+                const z = (sp.zInit + trackOffset) % 1;
+                const y = getYAtZ(z);
+                const halfW = trackTopHalfW + (trackBotHalfW - trackTopHalfW) * z;
+                const x = width / 2 + sp.u * halfW;
+                if (x < width / 2 - halfW || x > width / 2 + halfW) continue;
+                const scale = getScaleAtZ(z);
+                ctx.fillStyle = sp.dark ? 'rgba(30, 35, 45, 0.2)' : 'rgba(255, 255, 255, 0.16)';
+                ctx.fillRect(x, y, sp.size * scale, sp.size * scale);
+            }
+
+            for (let seg = 0; seg < 12; seg++) {
+                const z1 = ((seg / 12) + trackOffset) % 1;
+                const z2 = Math.min(1, z1 + 0.042);
+                if (z2 <= z1) continue;
+
+                const y1 = getYAtZ(z1);
+                const y2 = getYAtZ(z2);
+                const hw1 = trackTopHalfW + (trackBotHalfW - trackTopHalfW) * z1;
+                const hw2 = trackTopHalfW + (trackBotHalfW - trackTopHalfW) * z2;
+
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.42 + z1 * 0.45})`;
+                ctx.lineWidth = 1.4 + z1 * 2.2;
+
+                for (const frac of [-1 / 3, 1 / 3]) {
+                    ctx.beginPath();
+                    ctx.moveTo(width / 2 + hw1 * 2 * frac, y1);
+                    ctx.lineTo(width / 2 + hw2 * 2 * frac, y2);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(width / 2 - trackTopHalfW, horizonY);
+            ctx.lineTo(width / 2 - trackBotHalfW, height);
+            ctx.moveTo(width / 2 + trackTopHalfW, horizonY);
+            ctx.lineTo(width / 2 + trackBotHalfW, height);
+            ctx.stroke();
+
+            for (let i = 0; i < 4; i++) {
+                const zStart = ((i / 4) + trackOffset * 0.5) % 1;
+                const zEnd = Math.min(1, zStart + 0.25);
+                if (zEnd <= zStart) continue;
+
+                const y1 = getYAtZ(zStart);
+                const y2 = getYAtZ(zEnd);
+                const hw1 = trackTopHalfW + (trackBotHalfW - trackTopHalfW) * zStart;
+                const hw2 = trackTopHalfW + (trackBotHalfW - trackTopHalfW) * zEnd;
+                const pal = BUILDING_PALETTES[i % BUILDING_PALETTES.length];
+
+                const leftOuter1 = Math.max(0, width / 2 - hw1 - 80 * (0.32 + zStart));
+                const leftOuter2 = Math.max(0, width / 2 - hw2 - 115 * (0.32 + zEnd));
+                const bH1 = 44 * (0.32 + zStart);
+                const bH2 = 66 * (0.32 + zEnd);
+
+                ctx.fillStyle = pal.wall;
+                ctx.beginPath();
+                ctx.moveTo(leftOuter1, y1 - bH1);
+                ctx.lineTo(width / 2 - hw1, y1 - bH1);
+                ctx.lineTo(width / 2 - hw2, y2 - bH2);
+                ctx.lineTo(leftOuter2, y2 - bH2);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = pal.trim;
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                const rightOuter1 = Math.min(width, width / 2 + hw1 + 80 * (0.32 + zStart));
+                const rightOuter2 = Math.min(width, width / 2 + hw2 + 115 * (0.32 + zEnd));
+                const palR = BUILDING_PALETTES[(i + 2) % BUILDING_PALETTES.length];
+
+                ctx.fillStyle = palR.wall;
+                ctx.beginPath();
+                ctx.moveTo(width / 2 + hw1, y1 - bH1);
+                ctx.lineTo(rightOuter1, y1 - bH1);
+                ctx.lineTo(rightOuter2, y2 - bH2);
+                ctx.lineTo(width / 2 + hw2, y2 - bH2);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = palR.trim;
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                const midY = (y1 + y2) * 0.5 - (bH1 + bH2) * 0.24;
+                const midX = width / 2 + ((hw1 + hw2) * 0.5) + 20 * (0.32 + (zStart + zEnd) * 0.5);
+                const wScale = 0.32 + (zStart + zEnd) * 0.5;
+                ctx.fillStyle = palR.shutter;
+                ctx.beginPath();
+                ctx.roundRect(midX, midY, 13 * wScale, 16 * wScale, [6 * wScale, 6 * wScale, 0, 0]);
+                ctx.fill();
+            }
+        }
+
+        function drawCoin3D(x, groundY, airHeight, scale, spin) {
+            const r = Math.max(3.5, 9 * scale);
+            const widthFactor = Math.max(0.22, Math.abs(Math.cos(spin)));
+            const y = groundY - (16 + airHeight) * scale;
+
+            ctx.save();
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
+            ctx.beginPath();
+            ctx.ellipse(x, groundY, r * 0.85, 2.6 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.translate(x, y);
+            ctx.scale(widthFactor, 1);
+
+            const coinGrad = ctx.createLinearGradient(-r, -r, r, r);
+            coinGrad.addColorStop(0, '#fff3a1');
+            coinGrad.addColorStop(0.5, '#ffd700');
+            coinGrad.addColorStop(1, '#d98a00');
+
+            ctx.fillStyle = coinGrad;
+            ctx.shadowColor = '#ffd700';
+            ctx.shadowBlur = 8 * scale;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#fff8cc';
+            ctx.lineWidth = Math.max(1, 1.5 * scale);
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawCarObstacle(x, y, scale, style, elevated = false) {
+            const isBus = Boolean(style.isBus) && !elevated;
+            const w = (isBus ? 50 : 44) * scale;
+            const totalH = (isBus ? 37 : (elevated ? 20 : 29)) * scale;
+            const bumperH = 3.8 * scale;
+            const bodyH = (totalH - bumperH) * (isBus ? 0.48 : 0.54);
+            const cabinH = (totalH - bumperH) * (isBus ? 0.52 : 0.46);
+            const wheelW = 7.5 * scale;
+            const wheelH = 4.6 * scale;
+
+            ctx.save();
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.44)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + 1.8 * scale, w * 0.65, 5.2 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (const side of [-1, 1]) {
+                const wx = side > 0 ? x + w * 0.48 - wheelW * 0.5 : x - w * 0.48 - wheelW * 0.5;
+                const wy = y - wheelH * 0.7;
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.roundRect(wx, wy, wheelW, wheelH, 1.8 * scale);
+                ctx.fill();
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(wx + wheelW * 0.25, wy + wheelH * 0.25, wheelW * 0.5, wheelH * 0.5);
+            }
+
+            const bumperY = y - bumperH - 1.2 * scale;
+            ctx.fillStyle = style.bumper;
+            ctx.beginPath();
+            ctx.roundRect(x - w * 0.49, bumperY, w * 0.98, bumperH, 2 * scale);
+            ctx.fill();
+
+            const bodyTopY = bumperY - bodyH;
+            const bodyGrad = ctx.createLinearGradient(0, bodyTopY, 0, bumperY);
+            bodyGrad.addColorStop(0, style.bodyTop);
+            bodyGrad.addColorStop(1, style.bodyBot);
+
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.roundRect(x - w / 2, bodyTopY, w, bodyH + 1 * scale, [4 * scale, 4 * scale, 1.8 * scale, 1.8 * scale]);
+            ctx.fill();
+
+            ctx.fillStyle = style.stripe;
+            ctx.fillRect(x - w * 0.42, bodyTopY + bodyH * 0.65, w * 0.84, 2 * scale);
+
+            const cabinW = w * 0.82;
+            const cabinTopY = bodyTopY - cabinH;
+            ctx.fillStyle = style.roof;
+            ctx.beginPath();
+            ctx.roundRect(x - cabinW / 2, cabinTopY, cabinW, cabinH + 1.8 * scale, [5 * scale, 5 * scale, 0, 0]);
+            ctx.fill();
+
+            const winX = x - cabinW * 0.4;
+            const winY = cabinTopY + 1.8 * scale;
+            const winW = cabinW * 0.8;
+            const winH = cabinH * 0.66;
+
+            ctx.fillStyle = style.windowGlass;
+            ctx.beginPath();
+            ctx.roundRect(winX, winY, winW, winH, 1.8 * scale);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.beginPath();
+            ctx.moveTo(winX + 1.8 * scale, winY + winH);
+            ctx.lineTo(winX + winW * 0.35, winY);
+            ctx.lineTo(winX + winW * 0.52, winY);
+            ctx.lineTo(winX + winW * 0.18, winY + winH);
+            ctx.closePath();
+            ctx.fill();
+
+            const lightY = bodyTopY + bodyH * 0.22;
+            const lightW = w * 0.18;
+            const lightH = Math.max(2.2, 4 * scale);
+
+            for (const side of [-1, 1]) {
+                const lx = side < 0 ? x - w * 0.45 : x + w * 0.45 - lightW;
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.roundRect(lx, lightY, lightW, lightH, 1.2 * scale);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(x - w * 0.15, bodyTopY + bodyH * 0.46, w * 0.3, 3.4 * scale);
+
+            ctx.restore();
+        }
+
+        function drawPixelSpriteRunner(targetCtx, x, groundY, skin, scale, lean = 0, jumpOffset = 0, isPreview = false) {
+            const frames = getSpriteSheet(skin.id);
+            const isAirborne = jumpOffset > 0.5;
+            const isCrouching = !isAirborne && crouchTimer > 0;
+            const frameIndex = isAirborne
+                ? 5
+                : (isCrouching ? 6 : (isPreview ? 1 : Math.floor(runAnimTime) % 5));
+            const frameCanvas = frames[frameIndex];
+
+            const drawSize = 40 * scale;
+
+            targetCtx.save();
+            targetCtx.translate(x, groundY);
+
+            const shadowScale = Math.max(0.42, 1 - jumpOffset / 100);
+            targetCtx.fillStyle = `rgba(15, 23, 42, ${0.44 * shadowScale})`;
+            targetCtx.beginPath();
+            targetCtx.ellipse(0, 1.8, 13 * scale * shadowScale, 4.4 * scale * shadowScale, 0, 0, Math.PI * 2);
+            targetCtx.fill();
+
+            targetCtx.translate(0, -jumpOffset);
+            targetCtx.rotate(lean);
+            targetCtx.imageSmoothingEnabled = false;
+
+            targetCtx.drawImage(
+                frameCanvas,
+                -drawSize * 0.5,
+                -drawSize + 2.5 * scale,
+                drawSize,
+                drawSize
+            );
+
+            targetCtx.restore();
+        }
+
+        function renderShop() {
+            skinGrid.innerHTML = '';
+            SKINS.forEach(skin => {
+                const isUnlocked = unlockedSkins.includes(skin.id);
+                const isEquipped = activeSkinId === skin.id;
+
+                const card = document.createElement('div');
+                card.className = 'skin-card';
+
+                const previewCanvas = document.createElement('canvas');
+                previewCanvas.className = 'skin-preview-canvas';
+                previewCanvas.width = 68;
+                previewCanvas.height = 68;
+                const pCtx = previewCanvas.getContext('2d');
+                drawPixelSpriteRunner(pCtx, 34, 62, skin, 1.05, 0, 0, true);
+
+                const label = document.createElement('div');
+                label.textContent = skin.name;
+                label.style.fontWeight = 'bold';
+                label.style.fontSize = '0.86rem';
+                label.style.color = skin.accent;
+
+                const btn = document.createElement('button');
+                btn.className = 'skin-btn';
+                if (isEquipped) {
+                    btn.textContent = 'EQUIPADO';
+                    btn.classList.add('equipped');
+                } else if (isUnlocked) {
+                    btn.textContent = 'USAR';
+                    btn.onclick = () => {
+                        activeSkinId = skin.id;
+                        syncHudStorage();
+                        renderShop();
+                    };
+                } else {
+                    btn.textContent = `🪙 ${skin.price}`;
+                    btn.classList.add('locked');
+                    btn.onclick = () => {
+                        if (coins >= skin.price) {
+                            coins -= skin.price;
+                            unlockedSkins.push(skin.id);
+                            activeSkinId = skin.id;
+                            playTone(520, 880, 0.18, 'triangle', 0.14);
+                            syncHudStorage();
+                            renderShop();
+                        } else {
+                            playTone(180, 120, 0.15, 'sawtooth', 0.1);
+                        }
+                    };
+                }
+
+                card.appendChild(previewCanvas);
+                card.appendChild(label);
+                card.appendChild(btn);
+                skinGrid.appendChild(card);
+            });
+
+            itemGrid.innerHTML = '';
+            SHOP_ITEMS.forEach(item => {
+                const isReady = ownedItems.includes(item.id);
+                const card = document.createElement('div');
+                card.className = 'skin-card';
+
+                const iconEl = document.createElement('div');
+                iconEl.className = 'item-icon';
+                iconEl.textContent = item.icon;
+
+                const label = document.createElement('div');
+                label.textContent = item.name;
+                label.style.fontWeight = 'bold';
+                label.style.fontSize = '0.84rem';
+                label.style.color = item.accent;
+
+                const descEl = document.createElement('div');
+                descEl.className = 'item-desc';
+                descEl.textContent = item.desc;
+
+                const btn = document.createElement('button');
+                btn.className = 'skin-btn';
+                if (isReady) {
+                    btn.textContent = 'PRONTO P/ CORRER';
+                    btn.classList.add('ready');
+                } else {
+                    btn.textContent = `🪙 ${item.price}`;
+                    btn.classList.add('locked');
+                    btn.onclick = () => {
+                        if (coins >= item.price) {
+                            coins -= item.price;
+                            ownedItems.push(item.id);
+                            playTone(540, 920, 0.18, 'triangle', 0.14);
+                            syncHudStorage();
+                            renderShop();
+                        } else {
+                            playTone(180, 120, 0.15, 'sawtooth', 0.1);
+                        }
+                    };
+                }
+
+                card.appendChild(iconEl);
+                card.appendChild(label);
+                card.appendChild(descEl);
+                card.appendChild(btn);
+                itemGrid.appendChild(card);
+            });
+        }
+
+        openShopBtn.addEventListener('click', () => {
+            renderShop();
+            shopModal.classList.remove('hidden');
+        });
+        closeShopBtn.addEventListener('click', () => {
+            shopModal.classList.add('hidden');
+        });
+
+        function draw() {
+            ctx.save();
+            if (shakeTime > 0) {
+                ctx.translate((Math.random() - 0.5) * shakeMagnitude, (Math.random() - 0.5) * shakeMagnitude);
+            }
+            ctx.clearRect(0, 0, width, height);
+
+            drawSkyAndLuanda();
+            drawTrackAndLights();
+
+            const renderList = [];
+            for (const c of coinItems) {
+                if (c.z >= 0 && c.z <= 1.1) renderList.push({ type: 'COIN', z: c.z, item: c });
+            }
+            for (const sh of shields) {
+                if (sh.z >= 0 && sh.z <= 1.1) renderList.push({ type: 'SHIELD', z: sh.z, item: sh });
+            }
+            for (const obs of obstacles) {
+                if (obs.z >= 0 && obs.z <= 1.1) renderList.push({ type: 'OBS', z: obs.z, item: obs });
+            }
+            if (gameState !== 'GAMEOVER') {
+                renderList.push({ type: 'PLAYER', z: 0.78 });
+            }
+
+            renderList.sort((a, b) => a.z - b.z);
+
+            for (const entry of renderList) {
+                if (entry.type === 'COIN') {
+                    const c = entry.item;
+                    const x = getLaneCenterX(c.lane, c.z);
+                    const groundY = getYAtZ(c.z);
+                    drawCoin3D(x, groundY, c.airHeight || 0, getScaleAtZ(c.z), c.spin);
+                } else if (entry.type === 'SHIELD') {
+                    const sh = entry.item;
+                    const x = getLaneCenterX(sh.lane, sh.z);
+                    const y = getYAtZ(sh.z) - 18 * getScaleAtZ(sh.z);
+                    const r = (10.5 + Math.sin(sh.pulse) * 1.6) * getScaleAtZ(sh.z);
+
+                    ctx.strokeStyle = '#ffd700';
+                    ctx.fillStyle = 'rgba(255, 215, 0, 0.28)';
+                    ctx.lineWidth = 2.5;
+                    ctx.shadowColor = '#ffd700';
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath();
+                    ctx.arc(x, y, Math.max(3.5, r), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                } else if (entry.type === 'OBS') {
+                    const obs = entry.item;
+                    const x = getLaneCenterX(obs.lane, obs.z);
+                    const y = getYAtZ(obs.z);
+                    drawCarObstacle(x, y, getScaleAtZ(obs.z), obs.carStyle || CAR_STYLES[0], Boolean(obs.elevated));
+                } else if (entry.type === 'PLAYER') {
+                    const skin = getActiveSkin();
+                    const px = gameState === 'PLAYING' ? playerX : getLaneCenterX(currentLane, 0.78);
+                    const groundY = getYAtZ(0.78);
+                    const pScale = getScaleAtZ(0.78) * 0.86;
+
+                    drawPixelSpriteRunner(ctx, px, groundY, skin, pScale, leanAngle, jumpHeight, false);
+                    if (hasShield) {
+                        ctx.strokeStyle = 'rgba(255, 215, 0, 0.85)';
+                        ctx.lineWidth = 2.5;
+                        ctx.shadowColor = '#ffd700';
+                        ctx.shadowBlur = 14;
+                        ctx.beginPath();
+                        ctx.arc(px, groundY - (20 + jumpHeight) * pScale, 26 * pScale, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.shadowBlur = 0;
+                    }
+                }
+            }
+
+            for (const p of particles) {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+        loop();
+    </script>
+</body>
+</html>
